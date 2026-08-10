@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yoni & Tom's Photo Album 🐝🌲</title>
+  
+  <!-- Fonts: Plus Jakarta Sans for refined, warm headers & Inter for clean, sophisticated body text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgBase: '#FAF5EE',
+            bgAlt: '#F2E9DC',
+            bgCard: '#FFFFFF',
+            tomGreen: '#4A6B4E',
+            tomGreenSage: '#8FA38D',
+            tomGreenLight: '#E8EFE8',
+            yoniCream: '#E8D2A7',
+            yoniSoft: '#FBF5EA',
+            accentYellow: '#DE9E36',
+            accentYellowSoft: '#F6E9D4',
+            textCharcoal: '#2D2821',
+            textTaupe: '#786E60'
+          },
+          fontFamily: {
+            heading: ['Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- External Export Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body {
+      background-color: #FAF5EE;
+      color: #2D2821;
+      font-family: 'Inter', sans-serif;
+      touch-action: manipulation;
+    }
+    .paper-texture {
+      background-image: radial-gradient(#786E60 0.65px, transparent 0.65px);
+      background-size: 20px 20px;
+      opacity: 0.04;
+    }
+    .cozy-shadow {
+      box-shadow: 0 4px 20px -2px rgba(45, 40, 33, 0.06), 0 2px 6px -1px rgba(45, 40, 33, 0.03);
+    }
+    .cozy-card-shadow {
+      box-shadow: 0 10px 30px -5px rgba(45, 40, 33, 0.08);
+    }
+    .tape-effect {
+      position: relative;
+    }
+    .tape-effect::before {
+      content: '';
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1deg);
+      width: 80px;
+      height: 20px;
+      background: rgba(232, 210, 167, 0.55);
+      backdrop-filter: blur(2px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      z-index: 25;
+    }
+    .hide-handles .transform-handle {
+      display: none !important;
+    }
+    /* Color picker button wrapper styling */
+    .color-picker-wrapper {
+      position: relative;
+      display: inline-block;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 9999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .color-picker-wrapper input[type="color"] {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between relative overflow-x-hidden selection:bg-yoniCream">
+  <div class="fixed inset-0 paper-texture pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="w-full max-w-2xl px-6 py-5 flex items-center justify-between z-10">
+    <h1 class="font-heading text-xl font-extrabold text-textCharcoal flex items-center gap-2.5 tracking-tight">
+      <span class="text-lg">🐝🌲</span> Yoni & Tom
+    </h1>
+    <div id="presence-indicator" class="hidden items-center gap-2.5 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-bgCard/90 border border-textTaupe/15 cozy-shadow backdrop-blur-sm">
+      <span class="flex items-center gap-1.5">
+        <span id="dot-yoni" class="w-2.5 h-2.5 rounded-full bg-yoniCream border border-textCharcoal/30 transition-all"></span> Yoni
+      </span>
+      <span class="text-textTaupe/40">•</span>
+      <span class="flex items-center gap-1.5">
+        <span id="dot-tom" class="w-2.5 h-2.5 rounded-full bg-tomGreen transition-all"></span> Tom
+      </span>
+    </div>
+  </header>
+
+  <!-- View Container -->
+  <main class="w-full max-w-2xl px-4 my-auto z-10 flex flex-col items-center py-4">
+
+    <!-- 1. LANDING SCREEN -->
+    <section id="view-landing" class="w-full text-center space-y-8 py-6">
+      <div class="space-y-2.5">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-accentYellowSoft text-textCharcoal font-heading text-[11px] font-bold tracking-wider uppercase">Shared Album</span>
+        <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">A Little Photo Album</h2>
+        <p class="text-textTaupe text-sm max-w-xs mx-auto font-normal leading-relaxed">A synchronized memory book created for the two of you.</p>
+      </div>
+
+      <div class="bg-bgCard p-8 rounded-2xl cozy-card-shadow max-w-sm mx-auto space-y-6 border border-textTaupe/10 tape-effect">
+        <p class="font-heading font-semibold text-sm text-textCharcoal">Who is opening this album today?</p>
+        <div class="grid grid-cols-2 gap-3.5">
+          <button onclick="claimIdentity('yoni')" id="btn-claim-yoni" class="py-3.5 px-2 rounded-xl bg-yoniCream text-textCharcoal font-heading font-bold text-base hover:brightness-95 transition-all cozy-shadow active:scale-95 flex flex-col items-center justify-center gap-1">
+            <span>🐝</span> I'm Yoni
+          </button>
+          <button onclick="claimIdentity('tom')" id="btn-claim-tom" class="py-3.5 px-2 rounded-xl bg-tomGreen text-bgCard font-heading font-bold text-base hover:brightness-110 transition-all cozy-shadow active:scale-95 flex flex-col items-center justify-center gap-1">
+            <span>🌲</span> I'm Tom
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. WAITING ROOM -->
+    <section id="view-waiting" class="w-full text-center space-y-6 py-8 hidden">
+      <div class="space-y-2">
+        <h2 class="font-heading text-2xl font-bold tracking-tight">Waiting Room</h2>
+        <p class="text-textTaupe text-xs font-normal">Send this link to your partner so you can browse together.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto">
+        <div id="card-status-yoni" class="p-6 rounded-2xl border border-dashed border-textTaupe/30 bg-bgCard/60 flex flex-col items-center justify-center gap-2">
+          <span class="text-2xl">🐝</span>
+          <span class="text-xs font-semibold text-textTaupe">Waiting for Yoni…</span>
+        </div>
+        <div id="card-status-tom" class="p-6 rounded-2xl border border-dashed border-textTaupe/30 bg-bgCard/60 flex flex-col items-center justify-center gap-2">
+          <span class="text-2xl">🌲</span>
+          <span class="text-xs font-semibold text-textTaupe">Waiting for Tom…</span>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="copySessionLink()" class="px-5 py-2.5 rounded-xl bg-bgCard border border-textTaupe/20 text-xs font-semibold text-textCharcoal hover:bg-yoniSoft transition cozy-shadow active:scale-95">
+          📋 Copy Session Link
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. ALBUM SESSION (CORE) -->
+    <section id="view-session" class="w-full flex flex-col items-center space-y-4 hidden">
+      <div class="w-full max-w-md flex justify-between items-center text-xs font-medium text-textTaupe px-1">
+        <span id="photo-counter" class="bg-bgCard px-3 py-1 rounded-lg border border-textTaupe/10 font-mono">Photo 1 of 3</span>
+        <span id="role-badge" class="px-3 py-1 rounded-lg bg-bgCard border border-textTaupe/10 font-heading font-semibold text-textCharcoal">Role</span>
+      </div>
+
+      <!-- Photo Card Canvas Container -->
+      <div id="export-container" class="relative w-full max-w-md bg-bgCard rounded-2xl p-2.5 cozy-card-shadow border border-textTaupe/10 overflow-hidden flex flex-col items-center justify-center">
+        <div id="photo-stage" class="relative w-full h-full rounded-xl overflow-hidden bg-textCharcoal/5 flex items-center justify-center">
+          <img id="active-photo" crossorigin="anonymous" src="" class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+          <canvas id="drawing-canvas" class="absolute inset-0 w-full h-full touch-none z-10"></canvas>
+          <div id="stickers-layer" class="absolute inset-0 pointer-events-none z-20"></div>
+          <div id="comments-layer" class="absolute inset-0 pointer-events-none z-30"></div>
+        </div>
+      </div>
+
+      <!-- Floating Toolbar -->
+      <div class="w-full max-w-md bg-bgCard/95 backdrop-blur-md border border-textTaupe/15 rounded-2xl p-2 cozy-card-shadow flex flex-col gap-2 z-40">
+        <!-- Expanded Tool Drawers -->
+        <div id="drawer-pen" class="hidden flex flex-col gap-2.5 px-3.5 py-2 border-b border-textTaupe/10 bg-bgBase/60 rounded-xl mb-1">
+          <div class="flex items-center justify-between">
+            <div class="flex gap-1.5 items-center flex-wrap max-w-[75%]">
+              <!-- Swatches -->
+              <button onclick="setPenColor('#4A6B4E')" title="Forest Green" class="w-6 h-6 rounded-full bg-[#4A6B4E] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#8FA38D')" title="Sage Green" class="w-6 h-6 rounded-full bg-[#8FA38D] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#E8D2A7')" title="Warm Cream" class="w-6 h-6 rounded-full bg-[#E8D2A7] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#DE9E36')" title="Honey Amber" class="w-6 h-6 rounded-full bg-[#DE9E36] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#C86D51')" title="Terracotta Rust" class="w-6 h-6 rounded-full bg-[#C86D51] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#D6A2A8')" title="Dusty Rose" class="w-6 h-6 rounded-full bg-[#D6A2A8] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#2D2821')" title="Charcoal" class="w-6 h-6 rounded-full bg-[#2D2821] border-2 border-white shadow-sm hover:scale-110 transition"></button>
+              <button onclick="setPenColor('#FFFFFF')" title="Crisp White" class="w-6 h-6 rounded-full bg-[#FFFFFF] border-2 border-textTaupe/20 shadow-sm hover:scale-110 transition"></button>
+              
+              <!-- Custom Color Picker -->
+              <div class="color-picker-wrapper border-2 border-white shadow-sm hover:scale-110 transition bg-conic-rainbow" id="custom-picker-btn" style="background: conic-gradient(from 90deg, red, yellow, green, cyan, blue, magenta, red);">
+                <input type="color" id="custom-color-picker" onchange="setPenColor(this.value)" value="#4A6B4E" title="Choose Custom Color">
+              </div>
+            </div>
+            
+            <div class="flex gap-1.5 items-center">
+              <button onclick="setPenSize(2)" class="w-5 h-5 rounded-full bg-textCharcoal/80 flex items-center justify-center text-[10px] font-bold text-white hover:bg-textCharcoal">S</button>
+              <button onclick="setPenSize(5)" class="w-6 h-6 rounded-full bg-textCharcoal/80 flex items-center justify-center text-xs font-bold text-white hover:bg-textCharcoal">M</button>
+              <button onclick="setPenSize(10)" class="w-7 h-7 rounded-full bg-textCharcoal/80 flex items-center justify-center text-xs font-bold text-white hover:bg-textCharcoal">L</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="drawer-stickers" class="hidden flex items-center justify-around px-2 py-1.5 border-b border-textTaupe/10 text-xl bg-bgBase/60 rounded-xl mb-1">
+          <button onclick="addSticker('❤️')" class="hover:scale-125 active:scale-95 transition">💚</button>
+          <button onclick="addSticker('🤍')" class="hover:scale-125 active:scale-95 transition">🤍</button>
+          <button onclick="addSticker('⭐')" class="hover:scale-125 active:scale-95 transition">⭐</button>
+          <button onclick="addSticker('✨')" class="hover:scale-125 active:scale-95 transition">✨</button>
+          <button onclick="addSticker('🌲')" class="hover:scale-125 active:scale-95 transition">🌲</button>
+          <button onclick="addSticker('🐝')" class="hover:scale-125 active:scale-95 transition">🐝</button>
+          <button onclick="addSticker('📷')" class="hover:scale-125 active:scale-95 transition">📷</button>
+          <button onclick="addSticker('☕')" class="hover:scale-125 active:scale-95 transition">☕</button>
+        </div>
+
+        <!-- Toolbar Buttons -->
+        <div class="flex justify-around items-center">
+          <button onclick="toggleDrawer('pen')" class="flex flex-col items-center gap-1 text-[11px] font-semibold text-textCharcoal hover:text-tomGreen transition px-3 py-1 rounded-lg hover:bg-bgBase">
+            <span class="text-sm">✏️</span> Pen
+          </button>
+          <button onclick="toggleDrawer('stickers')" class="flex flex-col items-center gap-1 text-[11px] font-semibold text-textCharcoal hover:text-tomGreen transition px-3 py-1 rounded-lg hover:bg-bgBase">
+            <span class="text-sm">🎨</span> Stickers
+          </button>
+          <button onclick="addComment()" class="flex flex-col items-center gap-1 text-[11px] font-semibold text-textCharcoal hover:text-tomGreen transition px-3 py-1 rounded-lg hover:bg-bgBase">
+            <span class="text-sm">💬</span> Note
+          </button>
+          <button onclick="undoStroke()" class="flex flex-col items-center gap-1 text-[11px] font-semibold text-textCharcoal hover:text-tomGreen transition px-3 py-1 rounded-lg hover:bg-bgBase">
+            <span class="text-sm">↩️</span> Undo
+          </button>
+        </div>
+      </div>
+
+      <!-- Ready Checkmarks Advance Bar -->
+      <div class="w-full max-w-md bg-bgCard rounded-2xl p-3.5 cozy-shadow border border-textTaupe/10 flex items-center justify-between">
+        <span class="text-xs font-semibold text-textTaupe">Ready for next photo?</span>
+        <div class="flex items-center gap-2.5">
+          <!-- Yoni Check -->
+          <button id="check-yoni" onclick="toggleReady('yoni')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-yoniCream text-xs font-semibold transition active:scale-95">
+            <span id="icon-yoni">⭕</span> Yoni
+          </button>
+          <!-- Tom Check -->
+          <button id="check-tom" onclick="toggleReady('tom')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-tomGreen text-xs font-semibold transition active:scale-95">
+            <span id="icon-tom">⭕</span> Tom
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SESSION COMPLETE SCREEN -->
+    <section id="view-complete" class="w-full text-center space-y-6 py-8 hidden">
+      <div class="space-y-2.5">
+        <span class="text-4xl inline-block">✨</span>
+        <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">Album Completed</h2>
+        <p class="text-textTaupe text-xs max-w-xs mx-auto font-normal leading-relaxed">You both reviewed all photos in this collection!</p>
+      </div>
+
+      <div class="space-y-2.5 max-w-xs mx-auto pt-2">
+        <button onclick="exportAlbumToPDF()" id="btn-pdf" class="w-full py-3.5 rounded-xl bg-accentYellow text-textCharcoal font-heading font-bold text-sm cozy-shadow hover:brightness-105 transition flex items-center justify-center gap-2 border border-accentYellow/30 active:scale-95">
+          <span>📄</span> Save PDF Keepsake
+        </button>
+        <button onclick="showPastSessions()" class="w-full py-3 rounded-xl bg-bgCard border border-textTaupe/20 text-textCharcoal font-heading font-semibold text-xs hover:bg-bgBase transition cozy-shadow active:scale-95">
+          View Saved Albums
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. PAST SESSIONS SCREEN -->
+    <section id="view-past" class="w-full space-y-6 py-8 hidden max-w-md mx-auto">
+      <div class="flex justify-between items-center">
+        <h2 class="font-heading text-2xl font-bold tracking-tight">Past Sessions</h2>
+        <button onclick="startNewSession()" class="px-3.5 py-2 rounded-xl bg-tomGreen text-bgCard font-heading font-bold text-xs cozy-shadow hover:brightness-110 transition active:scale-95">
+          + Start New
+        </button>
+      </div>
+      <div id="past-sessions-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <footer class="py-5 text-center text-[11px] font-medium text-textTaupe/60 z-10 tracking-wide">
+    Yoni & Tom • Photo Album
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { 
+      getFirestore, 
+      doc, 
+      onSnapshot, 
+      setDoc 
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDY-NRU0wbiz3Upd-cTqM231bdKYOhqvtE",
+      authDomain: "photoalbum-fc798.firebaseapp.com",
+      projectId: "photoalbum-fc798",
+      storageBucket: "photoalbum-fc798.firebasestorage.app",
+      messagingSenderId: "319628087239",
+      appId: "1:319628087239:web:0f8a2889502c49868c53e2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const SAMPLE_PHOTOS = [
+      { 
+        id: 'p1', 
+        src: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&auto=format&fit=crop&q=80',
+        date: 'May 12, 2024',
+        country: 'Norway'
+      },
+      { 
+        id: 'p2', 
+        src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&auto=format&fit=crop&q=80',
+        date: 'August 22, 2024',
+        country: 'Switzerland'
+      },
+      { 
+        id: 'p3', 
+        src: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&auto=format&fit=crop&q=80',
+        date: 'January 10, 2025',
+        country: 'Canada'
+      }
+    ];
+
+    let currentUser = localStorage.getItem('yt_role') || null;
+    let sessionId = new URLSearchParams(window.location.search).get('session') || 'shared-session';
+    const sessionRef = doc(db, "sessions", sessionId);
+
+    let sessionData = {
+      participants: { yoni: false, tom: false },
+      currentPhotoIndex: 0,
+      photos: {}
+    };
+
+    let currentPenColor = '#4A6B4E';
+    let currentPenSize = 5;
+    let isDrawing = false;
+    let currentPath = [];
+
+    function initSync() {
+      SAMPLE_PHOTOS.forEach((_, idx) => {
+        sessionData.photos[idx] = { comments: [], strokes: [], stickers: [], readyState: { yoni: false, tom: false } };
+      });
+
+      onSnapshot(sessionRef, (docSnap) => {
+        if (docSnap.exists()) {
+          sessionData = docSnap.data();
+        } else {
+          saveState();
+        }
+        renderCurrentView();
+      });
+
+      if (currentUser) {
+        sessionData.participants[currentUser] = true;
+        saveState();
+      }
+    }
+
+    async function saveState() {
+      await setDoc(sessionRef, sessionData, { merge: true });
+    }
+
+    window.claimIdentity = function(role) {
+      currentUser = role;
+      localStorage.setItem('yt_role', role);
+      sessionData.participants[role] = true;
+      saveState();
+      renderCurrentView();
+    };
+
+    window.copySessionLink = function() {
+      navigator.clipboard.writeText(window.location.href);
+      alert('Session link copied! Send this URL to your partner.');
+    };
+
+    window.toggleReady = function(role) {
+      if (currentUser !== role) return;
+      const idx = sessionData.currentPhotoIndex;
+      if (!sessionData.photos[idx].readyState) {
+        sessionData.photos[idx].readyState = { yoni: false, tom: false };
+      }
+      const readyState = sessionData.photos[idx].readyState;
+      readyState[role] = !readyState[role];
+
+      if (readyState.yoni && readyState.tom) {
+        sessionData.currentPhotoIndex += 1;
+      }
+      saveState();
+    };
+
+    window.addComment = function() {
+      const text = prompt("Type your note:");
+      if (!text) return;
+      const idx = sessionData.currentPhotoIndex;
+      if (!sessionData.photos[idx].comments) sessionData.photos[idx].comments = [];
+      sessionData.photos[idx].comments.push({
+        id: 'c_' + Date.now(),
+        author: currentUser,
+        text: text,
+        x: currentUser === 'yoni' ? 0.1 : 0.4,
+        y: 0.2,
+        scale: 1,
+        rotation: (Math.random() * 4 - 2)
+      });
+      saveState();
+    };
+
+    window.addSticker = function(emoji) {
+      const idx = sessionData.currentPhotoIndex;
+      if (!sessionData.photos[idx].stickers) sessionData.photos[idx].stickers = [];
+      sessionData.photos[idx].stickers.push({ 
+        id: 's_' + Date.now(), 
+        emoji, 
+        x: 0.4, 
+        y: 0.4, 
+        scale: 1, 
+        rotation: (Math.random() * 8 - 4)
+      });
+      saveState();
+    };
+
+    window.deleteSticker = function(id) {
+      const idx = sessionData.currentPhotoIndex;
+      if (sessionData.photos[idx].stickers) {
+        sessionData.photos[idx].stickers = sessionData.photos[idx].stickers.filter(s => s.id !== id);
+        saveState();
+      }
+    };
+
+    window.deleteComment = function(id) {
+      const idx = sessionData.currentPhotoIndex;
+      if (sessionData.photos[idx].comments) {
+        sessionData.photos[idx].comments = sessionData.photos[idx].comments.filter(c => c.id !== id);
+        saveState();
+      }
+    };
+
+    window.undoStroke = function() {
+      const idx = sessionData.currentPhotoIndex;
+      const strokes = sessionData.photos[idx].strokes;
+      
+      if (strokes && strokes.length > 0) {
+        for (let i = strokes.length - 1; i >= 0; i--) {
+          if (strokes[i].author === currentUser) {
+            strokes.splice(i, 1);
+            saveState();
+            break;
+          }
+        }
+      }
+    };
+
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function setupCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== rect.width || canvas.height !== rect.height) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseleave', stopDrawing);
+    canvas.addEventListener('touchstart', (e) => startDrawing(e.touches[0]));
+    canvas.addEventListener('touchmove', (e) => draw(e.touches[0]));
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function startDrawing(e) {
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      currentPath = [{ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height }];
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      currentPath.push({ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height });
+      
+      const idx = sessionData.currentPhotoIndex;
+      const savedStrokes = sessionData.photos[idx]?.strokes || [];
+      const activeStroke = { points: currentPath, color: currentPenColor, size: currentPenSize, author: currentUser };
+      
+      redrawStrokes([...savedStrokes, activeStroke]);
+    }
+
+    function stopDrawing() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (currentPath.length > 1) {
+        const idx = sessionData.currentPhotoIndex;
+        if (!sessionData.photos[idx].strokes) sessionData.photos[idx].strokes = [];
+        sessionData.photos[idx].strokes.push({ points: [...currentPath], color: currentPenColor, size: currentPenSize, author: currentUser });
+        saveState();
+      }
+      currentPath = [];
+    }
+
+    function redrawStrokes(strokes) {
+      setupCanvas();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      (strokes || []).forEach(s => {
+        if (!s.points || s.points.length < 2) return;
+        ctx.beginPath();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.size;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.moveTo(s.points[0].x * canvas.width, s.points[0].y * canvas.height);
+        for (let i = 1; i < s.points.length; i++) {
+          ctx.lineTo(s.points[i].x * canvas.width, s.points[i].y * canvas.height);
+        }
+        ctx.stroke();
+      });
+    }
+
+    function renderCurrentView() {
+      document.getElementById('dot-yoni').style.opacity = sessionData.participants?.yoni ? '1' : '0.2';
+      document.getElementById('dot-tom').style.opacity = sessionData.participants?.tom ? '1' : '0.2';
+
+      if (!currentUser) return showView('landing');
+      if (!sessionData.participants?.yoni || !sessionData.participants?.tom) {
+        showView('waiting');
+        updateWaitingRoomUI();
+        return;
+      }
+      if (sessionData.currentPhotoIndex >= SAMPLE_PHOTOS.length) return showView('complete');
+
+      showView('session');
+      renderSessionPhoto();
+    }
+
+    function renderSessionPhoto() {
+      const idx = sessionData.currentPhotoIndex;
+      const photo = SAMPLE_PHOTOS[idx];
+      const photoState = sessionData.photos[idx] || { comments: [], strokes: [], stickers: [], readyState: { yoni: false, tom: false } };
+
+      document.getElementById('photo-counter').innerText = `Photo ${idx + 1} of ${SAMPLE_PHOTOS.length}`;
+      document.getElementById('role-badge').innerText = currentUser === 'yoni' ? '🐝 Yoni' : '🌲 Tom';
+      
+      const activePhoto = document.getElementById('active-photo');
+      if (activePhoto.src !== photo.src) {
+        activePhoto.src = photo.src;
+      }
+
+      const applyAspect = () => {
+        if (activePhoto.naturalWidth && activePhoto.naturalHeight) {
+          const ratio = activePhoto.naturalWidth / activePhoto.naturalHeight;
+          document.getElementById('export-container').style.aspectRatio = ratio;
+          
+          if (!isDrawing) {
+            redrawStrokes(photoState.strokes);
+          }
+        }
+      };
+
+      if (activePhoto.complete) {
+        applyAspect();
+      } else {
+        activePhoto.onload = applyAspect;
+      }
+
+      if (!isDrawing) {
+        redrawStrokes(photoState.strokes);
+      }
+      renderStickers(photoState.stickers || []);
+      renderComments(photoState.comments || []);
+      updateReadyCheckmarkUI(photoState.readyState || { yoni: false, tom: false });
+    }
+
+    function makeInteractable(el, itemData, onUpdate) {
+      let isDragging = false, isTransforming = false;
+      let startX, startY, initialX, initialY;
+      let centerX, centerY, startAngle, startDist, initialScale, initialRot;
+
+      const handle = el.querySelector('.rotate-handle');
+
+      const getEventPos = (e) => {
+        if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        if (e.changedTouches && e.changedTouches.length > 0) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+      };
+
+      const onMove = (e) => {
+        if (!isDragging && !isTransforming) return;
+        const pos = getEventPos(e);
+        
+        if (isDragging) {
+          const parentRect = el.parentElement.getBoundingClientRect();
+          const dx = (pos.x - startX) / parentRect.width;
+          const dy = (pos.y - startY) / parentRect.height;
+          itemData.x = initialX + dx;
+          itemData.y = initialY + dy;
+          el.style.left = (itemData.x * parentRect.width) + 'px';
+          el.style.top = (itemData.y * parentRect.height) + 'px';
+          if (e.cancelable) e.preventDefault();
+        } else if (isTransforming) {
+          const currentAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
+          const currentDist = Math.hypot(pos.y - centerY, pos.x - centerX);
+          let angleDiff = currentAngle - startAngle;
+          itemData.rotation = initialRot + (angleDiff * (180 / Math.PI));
+          const safeStartDist = startDist === 0 ? 1 : startDist; 
+          itemData.scale = Math.max(0.3, Math.min(initialScale * (currentDist / safeStartDist), 4));
+          el.style.transform = `scale(${itemData.scale}) rotate(${itemData.rotation}deg)`;
+          if (e.cancelable) e.preventDefault();
+        }
+      };
+
+      const onEnd = () => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('mouseup', onEnd);
+        document.removeEventListener('touchend', onEnd);
+        document.removeEventListener('touchcancel', onEnd);
+        
+        if (isDragging || isTransforming) {
+          isDragging = false;
+          isTransforming = false;
+          onUpdate(itemData);
+        }
+      };
+
+      const onDragStart = (e) => {
+        if (e.target.closest('.transform-handle')) return;
+        isDragging = true;
+        const pos = getEventPos(e);
+        startX = pos.x; startY = pos.y;
+        initialX = itemData.x; initialY = itemData.y;
+        
+        document.addEventListener('mousemove', onMove, {passive: false});
+        document.addEventListener('touchmove', onMove, {passive: false});
+        document.addEventListener('mouseup', onEnd);
+        document.addEventListener('touchend', onEnd);
+        document.addEventListener('touchcancel', onEnd);
+      };
+
+      const onTransformStart = (e) => {
+        isTransforming = true;
+        const pos = getEventPos(e);
+        const rect = el.getBoundingClientRect();
+        centerX = rect.left + rect.width / 2;
+        centerY = rect.top + rect.height / 2;
+        startAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
+        startDist = Math.hypot(pos.y - centerY, pos.x - centerX);
+        initialScale = itemData.scale || 1;
+        initialRot = itemData.rotation || 0;
+        
+        e.stopPropagation();
+        
+        document.addEventListener('mousemove', onMove, {passive: false});
+        document.addEventListener('touchmove', onMove, {passive: false});
+        document.addEventListener('mouseup', onEnd);
+        document.addEventListener('touchend', onEnd);
+        document.addEventListener('touchcancel', onEnd);
+      };
+
+      if (handle) {
+        handle.addEventListener('mousedown', onTransformStart);
+        handle.addEventListener('touchstart', onTransformStart, {passive: false});
+      }
+      el.addEventListener('mousedown', onDragStart);
+      el.addEventListener('touchstart', onDragStart, {passive: false});
+    }
+
+    function renderStickers(stickers) {
+      const layer = document.getElementById('stickers-layer');
+      layer.innerHTML = '';
+      const rect = layer.getBoundingClientRect();
+      stickers.forEach((s) => {
+        s.scale = s.scale || 1;
+        s.rotation = s.rotation || 0;
+
+        const el = document.createElement('div');
+        el.className = 'absolute pointer-events-auto cursor-grab group w-max';
+        el.style.left = (s.x * rect.width) + 'px';
+        el.style.top = (s.y * rect.height) + 'px';
+        el.style.transform = `scale(${s.scale}) rotate(${s.rotation}deg)`;
+        el.style.transformOrigin = "center center";
+
+        el.innerHTML = `
+          <div class="text-3xl select-none flex items-center justify-center filter drop-shadow-sm">${s.emoji}</div>
+          <div onclick="event.stopPropagation(); deleteSticker('${s.id}')" class="transform-handle absolute -top-2 -left-2 w-5 h-5 bg-bgCard border border-textTaupe/30 rounded-full cursor-pointer flex items-center justify-center shadow-md text-textTaupe opacity-80 hover:opacity-100 transition-opacity select-none" style="font-size: 13px; line-height: 1;">
+            ×
+          </div>
+          <div class="transform-handle rotate-handle absolute -bottom-2 -right-2 w-5 h-5 bg-bgCard border border-textTaupe/30 rounded-full cursor-nwse-resize flex items-center justify-center shadow-md text-textTaupe opacity-80 hover:opacity-100 transition-opacity select-none" style="font-size: 12px; line-height: 1;">
+            ↻
+          </div>
+        `;
+        makeInteractable(el, s, (nData) => { 
+          s.x = nData.x; s.y = nData.y; s.scale = nData.scale; s.rotation = nData.rotation; 
+          saveState(); 
+        });
+        layer.appendChild(el);
+      });
+    }
+
+    function renderComments(comments) {
+      const layer = document.getElementById('comments-layer');
+      layer.innerHTML = '';
+      const rect = layer.getBoundingClientRect();
+      comments.forEach((c) => {
+        c.scale = c.scale || 1;
+        c.rotation = c.rotation || 0;
+
+        const el = document.createElement('div');
+        const isYoni = c.author === 'yoni';
+        el.className = 'absolute pointer-events-auto cursor-grab group w-max';
+        el.style.left = (c.x * rect.width) + 'px';
+        el.style.top = (c.y * rect.height) + 'px';
+        el.style.transform = `scale(${c.scale}) rotate(${c.rotation}deg)`;
+        el.style.transformOrigin = "center center";
+
+        el.innerHTML = `
+          <div class="px-3 py-1.5 rounded-xl text-xs font-sans font-medium cozy-shadow border border-textCharcoal/10 flex items-center gap-1.5 select-none ${
+            isYoni ? 'bg-yoniCream text-textCharcoal' : 'bg-tomGreen text-bgCard'
+          }">
+            <span class="text-xs">${isYoni ? '🐝' : '🌲'}</span> <span>${c.text}</span>
+          </div>
+          <div onclick="event.stopPropagation(); deleteComment('${c.id}')" class="transform-handle absolute -top-2 -left-2 w-5 h-5 bg-bgCard border border-textTaupe/30 rounded-full cursor-pointer flex items-center justify-center shadow-md text-textTaupe opacity-80 hover:opacity-100 transition-opacity select-none" style="font-size: 13px; line-height: 1;">
+            ×
+          </div>
+          <div class="transform-handle rotate-handle absolute -bottom-2 -right-2 w-5 h-5 bg-bgCard border border-textTaupe/30 rounded-full cursor-nwse-resize flex items-center justify-center shadow-md text-textTaupe opacity-80 hover:opacity-100 transition-opacity select-none" style="font-size: 12px; line-height: 1;">
+            ↻
+          </div>
+        `;
+        makeInteractable(el, c, (nData) => { 
+          c.x = nData.x; c.y = nData.y; c.scale = nData.scale; c.rotation = nData.rotation; 
+          saveState(); 
+        });
+        layer.appendChild(el);
+      });
+    }
+
+    function updateReadyCheckmarkUI(readyState) {
+      const btnYoni = document.getElementById('check-yoni');
+      const btnTom = document.getElementById('check-tom');
+      btnYoni.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+        readyState.yoni ? 'bg-yoniCream border-yoniCream text-textCharcoal cozy-shadow' : 'border-yoniCream/60 text-textTaupe opacity-70'
+      }`;
+      document.getElementById('icon-yoni').innerText = readyState.yoni ? '✅' : '⭕';
+      btnTom.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+        readyState.tom ? 'bg-tomGreen border-tomGreen text-bgCard cozy-shadow' : 'border-tomGreen/60 text-textTaupe opacity-70'
+      }`;
+      document.getElementById('icon-tom').innerText = readyState.tom ? '✅' : '⭕';
+    }
+
+    function updateWaitingRoomUI() {
+      const yoniCard = document.getElementById('card-status-yoni');
+      const tomCard = document.getElementById('card-status-tom');
+      if (sessionData.participants?.yoni) {
+        yoniCard.className = "p-6 rounded-2xl bg-yoniCream text-textCharcoal font-heading font-bold flex flex-col items-center justify-center gap-2 cozy-shadow border border-yoniCream";
+        yoniCard.innerHTML = `<span class="text-2xl">🐝</span><span class="text-xs">Yoni is Here!</span>`;
+      }
+      if (sessionData.participants?.tom) {
+        tomCard.className = "p-6 rounded-2xl bg-tomGreen text-bgCard font-heading font-bold flex flex-col items-center justify-center gap-2 cozy-shadow border border-tomGreen";
+        tomCard.innerHTML = `<span class="text-2xl">🌲</span><span class="text-xs">Tom is Here!</span>`;
+      }
+    }
+
+    function showView(viewName) {
+      ['landing', 'waiting', 'session', 'complete', 'past'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+      const presence = document.getElementById('presence-indicator');
+      if (viewName === 'session' || viewName === 'waiting') {
+        presence.classList.remove('hidden'); presence.classList.add('flex');
+      } else {
+        presence.classList.add('hidden');
+      }
+    }
+
+    window.setPenColor = (color) => { 
+      currentPenColor = color; 
+      const picker = document.getElementById('custom-color-picker');
+      if (picker) picker.value = color;
+    };
+    window.setPenSize = (size) => { currentPenSize = size; };
+    window.toggleDrawer = (name) => {
+      document.getElementById('drawer-pen').classList.toggle('hidden', name !== 'pen');
+      document.getElementById('drawer-stickers').classList.toggle('hidden', name !== 'stickers');
+    };
+
+    window.exportAlbumToPDF = async function() {
+      const btn = document.getElementById('btn-pdf');
+      btn.innerText = 'Generating PDF... ⏳';
+      btn.disabled = true;
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+
+      pdf.setFillColor(250, 245, 238);
+      pdf.rect(0, 0, 210, 297, 'F');
+      pdf.setTextColor(45, 40, 33);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(22);
+      pdf.text("Yoni & Tom's Photo Album", 105, 130, { align: 'center' });
+      pdf.setFontSize(13);
+      pdf.text("Memory Keepsake", 105, 145, { align: 'center' });
+
+      showView('session');
+
+      for (let i = 0; i < SAMPLE_PHOTOS.length; i++) {
+        sessionData.currentPhotoIndex = i;
+        renderSessionPhoto();
+        await new Promise(r => setTimeout(r, 400));
+
+        const element = document.getElementById('export-container');
+        element.classList.add('hide-handles');
+        
+        try {
+          const canvasSnap = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true });
+          const imgData = canvasSnap.toDataURL('image/jpeg', 0.95);
+
+          pdf.addPage();
+          pdf.setFillColor(250, 245, 238);
+          pdf.rect(0, 0, 210, 297, 'F');
+
+          const imgProps = pdf.getImageProperties(imgData);
+          const pdfWidth = 160;
+          const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+          
+          const startX = (210 - pdfWidth) / 2;
+          const startY = 30;
+
+          pdf.addImage(imgData, 'JPEG', startX, startY, pdfWidth, pdfHeight);
+
+          const meta = SAMPLE_PHOTOS[i];
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(11);
+          pdf.setTextColor(45, 40, 33);
+          pdf.text(`${meta.country} • ${meta.date}`, 105, startY + pdfHeight + 12, { align: 'center' });
+
+        } catch (err) {
+          console.error("PDF Export Frame Error:", err);
+        }
+        
+        element.classList.remove('hide-handles');
+      }
+
+      pdf.save(`Yoni_and_Tom_Photo_Album.pdf`);
+      
+      showView('complete');
+      btn.innerText = '📄 Save PDF Keepsake';
+      btn.disabled = false;
+    };
+
+    window.showPastSessions = function() {
+      showView('past');
+      const container = document.getElementById('past-sessions-list');
+      container.innerHTML = `
+        <div class="bg-bgCard p-4 rounded-2xl border border-textTaupe/15 flex justify-between items-center cozy-shadow">
+          <div>
+            <h3 class="font-heading font-bold text-sm text-textCharcoal">Session #${sessionId}</h3>
+            <p class="text-xs text-textTaupe font-normal">${SAMPLE_PHOTOS.length} photos completed</p>
+          </div>
+          <button onclick="exportAlbumToPDF()" class="px-3.5 py-1.5 bg-accentYellow font-heading font-bold text-xs text-textCharcoal rounded-xl cozy-shadow hover:brightness-105 transition">PDF</button>
+        </div>
+      `;
+    };
+
+    window.startNewSession = function() {
+      sessionId = 'session_' + Date.now();
+      window.location.search = `?session=${sessionId}`;
+    };
+
+    initSync();
+  </script>
+</body>
+</html>
