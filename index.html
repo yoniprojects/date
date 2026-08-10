@@ -123,12 +123,29 @@
   <!-- View Container -->
   <main class="w-full max-w-2xl px-4 my-auto z-10 flex flex-col items-center py-4">
 
+    <!-- 0. CONTINUE / START FRESH SCREEN -->
+    <section id="view-choice" class="w-full text-center space-y-8 py-6 hidden">
+      <div class="space-y-2.5">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-accentYellowSoft text-textCharcoal font-heading text-[11px] font-bold tracking-wider uppercase">Welcome Back</span>
+        <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">Pick Up Where You Left Off?</h2>
+        <p class="text-textTaupe text-sm max-w-xs mx-auto font-normal leading-relaxed">We found a saved album on this device.</p>
+      </div>
+
+      <div class="max-w-sm mx-auto space-y-3">
+        <button onclick="continueLastSession()" class="w-full py-3.5 rounded-xl bg-tomGreen text-bgCard font-heading font-bold text-sm cozy-shadow hover:brightness-110 transition active:scale-95 flex items-center justify-center gap-2">
+          <span>▶️</span> Continue Where We Left Off
+        </button>
+        <button onclick="startFreshSession()" class="w-full py-3.5 rounded-xl bg-bgCard border border-textTaupe/20 text-textCharcoal font-heading font-semibold text-sm hover:bg-bgBase transition cozy-shadow active:scale-95 flex items-center justify-center gap-2">
+          <span>✨</span> Start Fresh
+        </button>
+      </div>
+    </section>
+
     <!-- 1. LANDING SCREEN -->
     <section id="view-landing" class="w-full text-center space-y-8 py-6">
       <div class="space-y-2.5">
         <span class="inline-block px-3.5 py-1 rounded-full bg-accentYellowSoft text-textCharcoal font-heading text-[11px] font-bold tracking-wider uppercase">Shared Album</span>
         <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">A Little Photo Album</h2>
-        <p class="text-textTaupe text-sm max-w-xs mx-auto font-normal leading-relaxed">A synchronized memory book created for the two of you.</p>
       </div>
 
       <div class="bg-bgCard p-8 rounded-2xl cozy-card-shadow max-w-sm mx-auto space-y-6 border border-textTaupe/10 tape-effect">
@@ -291,8 +308,16 @@
 
   </main>
 
-  <footer class="py-5 text-center text-[11px] font-medium text-textTaupe/60 z-10 tracking-wide">
+  <footer class="py-5 text-center text-[11px] font-medium text-textTaupe/60 z-10 tracking-wide flex flex-col items-center gap-2">
     Yoni & Tom • Photo Album
+    <div class="flex items-center gap-2">
+      <button id="btn-test-mode" onclick="toggleTestMode()" class="px-2.5 py-1 rounded-full border border-textTaupe/25 text-[10px] font-semibold text-textTaupe hover:bg-bgCard transition active:scale-95">
+        🧪 Test Mode: Off
+      </button>
+      <button id="btn-skip-to-pdf" onclick="skipToPDF()" class="hidden px-2.5 py-1 rounded-full border border-accentYellow/50 bg-accentYellowSoft text-[10px] font-semibold text-textCharcoal hover:brightness-95 transition active:scale-95">
+        ⏭️ Skip to PDF
+      </button>
+    </div>
   </footer>
 
   <script type="module">
@@ -316,35 +341,52 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // List of photos inside the /photos directory excluding photo1
-    const SAMPLE_PHOTOS = [
-      { 
-        id: 'p2', 
-        src: './photos/photo2.jpg',
-        date: 'Memory 1',
-        country: 'Shared Moments'
-      },
-      { 
-        id: 'p3', 
-        src: './photos/photo3.jpg',
-        date: 'Memory 2',
-        country: 'Shared Moments'
-      },
-      { 
-        id: 'p4', 
-        src: './photos/photo4.jpg',
-        date: 'Memory 3',
-        country: 'Shared Moments'
-      },
-      { 
-        id: 'p5', 
-        src: './photos/photo5.jpg',
-        date: 'Memory 4',
-        country: 'Shared Moments'
-      }
+    // GitHub repo that holds the shared photos
+    const PHOTOS_REPO_OWNER = 'yoniprojects';
+    const PHOTOS_REPO_NAME = 'date';
+    const PHOTOS_REPO_BRANCH = 'main';
+    const PHOTOS_REPO_PATH = 'photos';
+
+    // Populated at startup from the GitHub repo (see loadPhotosFromGitHub). Starts
+    // as a local fallback in case the GitHub fetch fails for any reason.
+    let SAMPLE_PHOTOS = [
+      { id: 'p2', src: './photos/photo2.jpg', date: 'Memory 1', country: 'Shared Moments' },
+      { id: 'p3', src: './photos/photo3.jpg', date: 'Memory 2', country: 'Shared Moments' },
+      { id: 'p4', src: './photos/photo4.jpg', date: 'Memory 3', country: 'Shared Moments' },
+      { id: 'p5', src: './photos/photo5.jpg', date: 'Memory 4', country: 'Shared Moments' }
     ];
 
+    // Pulls the actual current contents of the /photos folder on GitHub, so the
+    // album always reflects whatever photos have been uploaded there — no more
+    // manually re-typing filenames into this file.
+    async function loadPhotosFromGitHub() {
+      try {
+        const apiUrl = `https://api.github.com/repos/${PHOTOS_REPO_OWNER}/${PHOTOS_REPO_NAME}/contents/${PHOTOS_REPO_PATH}?ref=${PHOTOS_REPO_BRANCH}`;
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`GitHub API returned ${res.status}`);
+        const files = await res.json();
+
+        const imageFiles = files
+          .filter(f => f.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(f.name))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+        if (imageFiles.length === 0) throw new Error('No image files found in the photos folder');
+
+        SAMPLE_PHOTOS = imageFiles.map((f, i) => ({
+          id: 'p' + (i + 1),
+          src: f.download_url, // raw.githubusercontent.com URL, CORS-friendly
+          date: `Memory ${i + 1}`,
+          country: 'Shared Moments'
+        }));
+      } catch (err) {
+        console.error('Could not load photos from GitHub, using local fallback list:', err);
+        // SAMPLE_PHOTOS keeps its fallback value defined above.
+      }
+    }
+
     let currentUser = localStorage.getItem('yt_role') || null;
+    let awaitingStartChoice = false;
+    let testMode = false;
     let sessionId = new URLSearchParams(window.location.search).get('session') || 'shared-session';
     const sessionRef = doc(db, "sessions", sessionId);
 
@@ -360,6 +402,8 @@
     let currentPath = [];
 
     function initSync() {
+      localStorage.setItem('yt_last_session', sessionId);
+
       SAMPLE_PHOTOS.forEach((_, idx) => {
         sessionData.photos[idx] = { comments: [], strokes: [], stickers: [], readyState: { yoni: false, tom: false } };
       });
@@ -541,11 +585,13 @@
     }
 
     function renderCurrentView() {
+      if (awaitingStartChoice) return;
+
       document.getElementById('dot-yoni').style.opacity = sessionData.participants?.yoni ? '1' : '0.2';
       document.getElementById('dot-tom').style.opacity = sessionData.participants?.tom ? '1' : '0.2';
 
       if (!currentUser) return showView('landing');
-      if (!sessionData.participants?.yoni || !sessionData.participants?.tom) {
+      if (!testMode && (!sessionData.participants?.yoni || !sessionData.participants?.tom)) {
         showView('waiting');
         updateWaitingRoomUI();
         return;
@@ -784,7 +830,7 @@
     }
 
     function showView(viewName) {
-      ['landing', 'waiting', 'session', 'complete', 'past'].forEach(v => {
+      ['choice', 'landing', 'waiting', 'session', 'complete', 'past'].forEach(v => {
         document.getElementById(`view-${v}`).classList.add('hidden');
       });
       document.getElementById(`view-${viewName}`).classList.remove('hidden');
@@ -890,7 +936,50 @@
       window.location.search = `?session=${sessionId}`;
     };
 
-    initSync();
+    window.continueLastSession = function() {
+      awaitingStartChoice = false;
+      renderCurrentView();
+    };
+
+    window.startFreshSession = function() {
+      localStorage.removeItem('yt_role');
+      currentUser = null;
+      sessionId = 'session_' + Date.now();
+      window.location.search = `?session=${sessionId}`;
+    };
+
+    window.toggleTestMode = function() {
+      testMode = !testMode;
+      const modeBtn = document.getElementById('btn-test-mode');
+      const skipBtn = document.getElementById('btn-skip-to-pdf');
+      modeBtn.innerText = testMode ? '🧪 Test Mode: On' : '🧪 Test Mode: Off';
+      modeBtn.classList.toggle('bg-accentYellowSoft', testMode);
+      modeBtn.classList.toggle('border-accentYellow/50', testMode);
+      skipBtn.classList.toggle('hidden', !testMode);
+      renderCurrentView();
+    };
+
+    window.skipToPDF = function() {
+      if (!testMode) return;
+      exportAlbumToPDF();
+    };
+
+    (async function boot() {
+      await loadPhotosFromGitHub();
+
+      // Only offer the choice when someone opens the bare link (no ?session=...
+      // in the URL) and we can see there's a saved role + session on this device.
+      // A link with ?session=... is treated as an explicit shared invite/resume
+      // link and skips straight past this screen.
+      const urlHasSession = new URLSearchParams(window.location.search).has('session');
+      const lastSession = localStorage.getItem('yt_last_session');
+      if (!urlHasSession && lastSession && currentUser) {
+        awaitingStartChoice = true;
+        showView('choice');
+      }
+
+      initSync();
+    })();
   </script>
 </body>
 </html>
