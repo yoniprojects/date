@@ -146,6 +146,7 @@
       <div class="space-y-2.5">
         <span class="inline-block px-3.5 py-1 rounded-full bg-accentYellowSoft text-textCharcoal font-heading text-[11px] font-bold tracking-wider uppercase">Shared Album</span>
         <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">A Little Photo Album</h2>
+        <p class="text-textTaupe text-sm max-w-xs mx-auto font-normal leading-relaxed">A synchronized memory book created for the two of you.</p>
       </div>
 
       <div class="bg-bgCard p-8 rounded-2xl cozy-card-shadow max-w-sm mx-auto space-y-6 border border-textTaupe/10 tape-effect">
@@ -308,14 +309,14 @@
 
   </main>
 
-  <footer class="py-5 text-center text-[11px] font-medium text-textTaupe/60 z-10 tracking-wide flex flex-col items-center gap-2">
+  <footer class="py-5 text-center text-[11px] font-medium text-textTaupe/60 z-10 tracking-wide flex flex-col items-center gap-1.5">
     Yoni & Tom • Photo Album
-    <div class="flex items-center gap-2">
-      <button id="btn-test-mode" onclick="toggleTestMode()" class="px-2.5 py-1 rounded-full border border-textTaupe/25 text-[10px] font-semibold text-textTaupe hover:bg-bgCard transition active:scale-95">
-        🧪 Test Mode: Off
+    <div class="flex items-center gap-2.5">
+      <button id="btn-test-mode" onclick="toggleTestMode()" class="text-[9px] font-normal text-textTaupe/40 hover:text-textTaupe/70 transition">
+        Test Mode: Off
       </button>
-      <button id="btn-skip-to-pdf" onclick="skipToPDF()" class="hidden px-2.5 py-1 rounded-full border border-accentYellow/50 bg-accentYellowSoft text-[10px] font-semibold text-textCharcoal hover:brightness-95 transition active:scale-95">
-        ⏭️ Skip to PDF
+      <button id="btn-skip-to-pdf" onclick="skipToPDF()" class="hidden text-[9px] font-normal text-textTaupe/40 hover:text-textTaupe/70 transition">
+        Skip to PDF
       </button>
     </div>
   </footer>
@@ -350,10 +351,10 @@
     // Populated at startup from the GitHub repo (see loadPhotosFromGitHub). Starts
     // as a local fallback in case the GitHub fetch fails for any reason.
     let SAMPLE_PHOTOS = [
-      { id: 'p2', src: './photos/photo2.jpg', date: 'Memory 1', country: 'Shared Moments' },
-      { id: 'p3', src: './photos/photo3.jpg', date: 'Memory 2', country: 'Shared Moments' },
-      { id: 'p4', src: './photos/photo4.jpg', date: 'Memory 3', country: 'Shared Moments' },
-      { id: 'p5', src: './photos/photo5.jpg', date: 'Memory 4', country: 'Shared Moments' }
+      { id: 'p2', src: './photos/photo2.jpg' },
+      { id: 'p3', src: './photos/photo3.jpg' },
+      { id: 'p4', src: './photos/photo4.jpg' },
+      { id: 'p5', src: './photos/photo5.jpg' }
     ];
 
     // Pulls the actual current contents of the /photos folder on GitHub, so the
@@ -374,15 +375,14 @@
 
         SAMPLE_PHOTOS = imageFiles.map((f, i) => ({
           id: 'p' + (i + 1),
-          src: f.download_url, // raw.githubusercontent.com URL, CORS-friendly
-          date: `Memory ${i + 1}`,
-          country: 'Shared Moments'
+          src: f.download_url // raw.githubusercontent.com URL, CORS-friendly
         }));
       } catch (err) {
         console.error('Could not load photos from GitHub, using local fallback list:', err);
         // SAMPLE_PHOTOS keeps its fallback value defined above.
       }
     }
+
 
     let currentUser = localStorage.getItem('yt_role') || null;
     let awaitingStartChoice = false;
@@ -872,6 +872,29 @@
 
       showView('session');
 
+      // Photo pages: photos are always placed at their natural (unshrunk) size —
+      // a new page starts only once the next photo genuinely doesn't fit in the
+      // remaining space on the current page.
+      const pageHeight = 297;
+      const pageTopMargin = 25;
+      const pageBottomMargin = 15;
+      const gapBetweenPhotos = 12;
+      const pdfWidth = 160;
+      const startX = (210 - pdfWidth) / 2;
+
+      let currentY = pageTopMargin;
+      let pageHasContent = false;
+
+      const startNewPdfPage = () => {
+        pdf.addPage();
+        pdf.setFillColor(250, 245, 238);
+        pdf.rect(0, 0, 210, 297, 'F');
+        currentY = pageTopMargin;
+        pageHasContent = false;
+      };
+
+      startNewPdfPage();
+
       for (let i = 0; i < SAMPLE_PHOTOS.length; i++) {
         sessionData.currentPhotoIndex = i;
         renderSessionPhoto();
@@ -884,24 +907,16 @@
           const canvasSnap = await html2canvas(element, { scale: 2, useCORS: true, allowTaint: true });
           const imgData = canvasSnap.toDataURL('image/jpeg', 0.95);
 
-          pdf.addPage();
-          pdf.setFillColor(250, 245, 238);
-          pdf.rect(0, 0, 210, 297, 'F');
-
           const imgProps = pdf.getImageProperties(imgData);
-          const pdfWidth = 160;
           const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-          
-          const startX = (210 - pdfWidth) / 2;
-          const startY = 30;
 
-          pdf.addImage(imgData, 'JPEG', startX, startY, pdfWidth, pdfHeight);
+          if (pageHasContent && currentY + pdfHeight > pageHeight - pageBottomMargin) {
+            startNewPdfPage();
+          }
 
-          const meta = SAMPLE_PHOTOS[i];
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(11);
-          pdf.setTextColor(45, 40, 33);
-          pdf.text(`${meta.country} • ${meta.date}`, 105, startY + pdfHeight + 12, { align: 'center' });
+          pdf.addImage(imgData, 'JPEG', startX, currentY, pdfWidth, pdfHeight);
+          currentY += pdfHeight + gapBetweenPhotos;
+          pageHasContent = true;
 
         } catch (err) {
           console.error("PDF Export Frame Error:", err);
@@ -952,9 +967,7 @@
       testMode = !testMode;
       const modeBtn = document.getElementById('btn-test-mode');
       const skipBtn = document.getElementById('btn-skip-to-pdf');
-      modeBtn.innerText = testMode ? '🧪 Test Mode: On' : '🧪 Test Mode: Off';
-      modeBtn.classList.toggle('bg-accentYellowSoft', testMode);
-      modeBtn.classList.toggle('border-accentYellow/50', testMode);
+      modeBtn.innerText = testMode ? 'Test Mode: On' : 'Test Mode: Off';
       skipBtn.classList.toggle('hidden', !testMode);
       renderCurrentView();
     };
