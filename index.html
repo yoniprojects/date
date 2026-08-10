@@ -217,7 +217,7 @@
         </div>
 
         <div id="drawer-stickers" class="hidden flex items-center justify-around px-2 py-1.5 border-b border-textTaupe/10 text-xl bg-bgBase/60 rounded-xl mb-1">
-          <button onclick="addSticker('❤️')" class="hover:scale-125 active:scale-95 transition">💚</button>
+          <button onclick="addSticker('💚')" class="hover:scale-125 active:scale-95 transition">💚</button>
           <button onclick="addSticker('🤍')" class="hover:scale-125 active:scale-95 transition">🤍</button>
           <button onclick="addSticker('⭐')" class="hover:scale-125 active:scale-95 transition">⭐</button>
           <button onclick="addSticker('✨')" class="hover:scale-125 active:scale-95 transition">✨</button>
@@ -316,24 +316,31 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // List of photos inside the /photos directory excluding photo1
     const SAMPLE_PHOTOS = [
       { 
-        id: 'p1', 
-        src: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&auto=format&fit=crop&q=80',
-        date: 'May 12, 2024',
-        country: 'Norway'
-      },
-      { 
         id: 'p2', 
-        src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&auto=format&fit=crop&q=80',
-        date: 'August 22, 2024',
-        country: 'Switzerland'
+        src: './photos/photo2.jpg',
+        date: 'Memory 1',
+        country: 'Shared Moments'
       },
       { 
         id: 'p3', 
-        src: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&auto=format&fit=crop&q=80',
-        date: 'January 10, 2025',
-        country: 'Canada'
+        src: './photos/photo3.jpg',
+        date: 'Memory 2',
+        country: 'Shared Moments'
+      },
+      { 
+        id: 'p4', 
+        src: './photos/photo4.jpg',
+        date: 'Memory 3',
+        country: 'Shared Moments'
+      },
+      { 
+        id: 'p5', 
+        src: './photos/photo5.jpg',
+        date: 'Memory 4',
+        country: 'Shared Moments'
       }
     ];
 
