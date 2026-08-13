@@ -43,6 +43,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+  <!-- Emoji Picker (for "Any Emoji" sticker picker) -->
+  <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+
   <style>
     body {
       background-color: #FAF5EE;
@@ -109,37 +112,10 @@
     <h1 class="font-heading text-xl font-extrabold text-textCharcoal flex items-center gap-2.5 tracking-tight">
       <span class="text-lg">🐝🌲</span> Yoni & Tom
     </h1>
-    <div id="presence-indicator" class="hidden items-center gap-2.5 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-bgCard/90 border border-textTaupe/15 cozy-shadow backdrop-blur-sm">
-      <span class="flex items-center gap-1.5">
-        <span id="dot-yoni" class="w-2.5 h-2.5 rounded-full bg-yoniCream border border-textCharcoal/30 transition-all"></span> Yoni
-      </span>
-      <span class="text-textTaupe/40">•</span>
-      <span class="flex items-center gap-1.5">
-        <span id="dot-tom" class="w-2.5 h-2.5 rounded-full bg-tomGreen transition-all"></span> Tom
-      </span>
-    </div>
   </header>
 
   <!-- View Container -->
   <main class="w-full max-w-2xl px-4 my-auto z-10 flex flex-col items-center py-4">
-
-    <!-- 0. CONTINUE / START FRESH SCREEN -->
-    <section id="view-choice" class="w-full text-center space-y-8 py-6 hidden">
-      <div class="space-y-2.5">
-        <span class="inline-block px-3.5 py-1 rounded-full bg-accentYellowSoft text-textCharcoal font-heading text-[11px] font-bold tracking-wider uppercase">Welcome Back</span>
-        <h2 class="font-heading text-3xl font-bold tracking-tight text-textCharcoal">Pick Up Where You Left Off?</h2>
-        <p class="text-textTaupe text-sm max-w-xs mx-auto font-normal leading-relaxed">We found a saved album on this device.</p>
-      </div>
-
-      <div class="max-w-sm mx-auto space-y-3">
-        <button onclick="continueLastSession()" class="w-full py-3.5 rounded-xl bg-tomGreen text-bgCard font-heading font-bold text-sm cozy-shadow hover:brightness-110 transition active:scale-95 flex items-center justify-center gap-2">
-          <span>▶️</span> Continue Where We Left Off
-        </button>
-        <button onclick="startFreshSession()" class="w-full py-3.5 rounded-xl bg-bgCard border border-textTaupe/20 text-textCharcoal font-heading font-semibold text-sm hover:bg-bgBase transition cozy-shadow active:scale-95 flex items-center justify-center gap-2">
-          <span>✨</span> Start Fresh
-        </button>
-      </div>
-    </section>
 
     <!-- 1. LANDING SCREEN -->
     <section id="view-landing" class="w-full text-center space-y-8 py-6">
@@ -162,36 +138,16 @@
       </div>
     </section>
 
-    <!-- 2. WAITING ROOM -->
-    <section id="view-waiting" class="w-full text-center space-y-6 py-8 hidden">
-      <div class="space-y-2">
-        <h2 class="font-heading text-2xl font-bold tracking-tight">Waiting Room</h2>
-        <p class="text-textTaupe text-xs font-normal">Send this link to your partner so you can browse together.</p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto">
-        <div id="card-status-yoni" class="p-6 rounded-2xl border border-dashed border-textTaupe/30 bg-bgCard/60 flex flex-col items-center justify-center gap-2">
-          <span class="text-2xl">🐝</span>
-          <span class="text-xs font-semibold text-textTaupe">Waiting for Yoni…</span>
-        </div>
-        <div id="card-status-tom" class="p-6 rounded-2xl border border-dashed border-textTaupe/30 bg-bgCard/60 flex flex-col items-center justify-center gap-2">
-          <span class="text-2xl">🌲</span>
-          <span class="text-xs font-semibold text-textTaupe">Waiting for Tom…</span>
-        </div>
-      </div>
-
-      <div class="pt-2">
-        <button onclick="copySessionLink()" class="px-5 py-2.5 rounded-xl bg-bgCard border border-textTaupe/20 text-xs font-semibold text-textCharcoal hover:bg-yoniSoft transition cozy-shadow active:scale-95">
-          📋 Copy Session Link
-        </button>
-      </div>
-    </section>
-
     <!-- 3. ALBUM SESSION (CORE) -->
     <section id="view-session" class="w-full flex flex-col items-center space-y-4 hidden">
       <div class="w-full max-w-md flex justify-between items-center text-xs font-medium text-textTaupe px-1">
         <span id="photo-counter" class="bg-bgCard px-3 py-1 rounded-lg border border-textTaupe/10 font-mono">Photo 1 of 3</span>
-        <span id="role-badge" class="px-3 py-1 rounded-lg bg-bgCard border border-textTaupe/10 font-heading font-semibold text-textCharcoal">Role</span>
+        <div class="flex items-center gap-2">
+          <span id="role-badge" class="px-3 py-1 rounded-lg bg-bgCard border border-textTaupe/10 font-heading font-semibold text-textCharcoal">Role</span>
+          <button id="btn-submit" onclick="submitPhoto()" class="px-3 py-1 rounded-lg bg-accentYellow text-textCharcoal font-heading font-bold text-[11px] cozy-shadow hover:brightness-105 transition active:scale-95 disabled:opacity-40 disabled:pointer-events-none disabled:hover:brightness-100">
+            Submit ✅
+          </button>
+        </div>
       </div>
 
       <!-- Photo Card Canvas Container -->
@@ -243,6 +199,12 @@
           <button onclick="addSticker('🐝')" class="hover:scale-125 active:scale-95 transition">🐝</button>
           <button onclick="addSticker('📷')" class="hover:scale-125 active:scale-95 transition">📷</button>
           <button onclick="addSticker('☕')" class="hover:scale-125 active:scale-95 transition">☕</button>
+          <div class="relative inline-block">
+            <button id="btn-more-emoji" onclick="toggleEmojiPicker(event)" title="More emoji" class="hover:scale-125 active:scale-95 transition text-base">➕</button>
+            <div id="emoji-picker-popover" class="hidden absolute bottom-full right-0 mb-2 z-50 rounded-2xl cozy-card-shadow border border-textTaupe/15 overflow-hidden bg-bgCard">
+              <emoji-picker id="emoji-picker-el" style="--num-columns: 7; --emoji-size: 1.5rem; width: min(320px, 82vw); height: 320px;"></emoji-picker>
+            </div>
+          </div>
         </div>
 
         <!-- Toolbar Buttons -->
@@ -262,19 +224,14 @@
         </div>
       </div>
 
-      <!-- Ready Checkmarks Advance Bar -->
-      <div class="w-full max-w-md bg-bgCard rounded-2xl p-3.5 cozy-shadow border border-textTaupe/10 flex items-center justify-between">
-        <span class="text-xs font-semibold text-textTaupe">Ready for next photo?</span>
-        <div class="flex items-center gap-2.5">
-          <!-- Yoni Check -->
-          <button id="check-yoni" onclick="toggleReady('yoni')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-yoniCream text-xs font-semibold transition active:scale-95">
-            <span id="icon-yoni">⭕</span> Yoni
-          </button>
-          <!-- Tom Check -->
-          <button id="check-tom" onclick="toggleReady('tom')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-tomGreen text-xs font-semibold transition active:scale-95">
-            <span id="icon-tom">⭕</span> Tom
-          </button>
-        </div>
+      <!-- Prev / Next Photo Navigation -->
+      <div class="w-full max-w-md bg-bgCard rounded-2xl p-3.5 cozy-shadow border border-textTaupe/10 flex items-center justify-between gap-3">
+        <button id="btn-prev-photo" onclick="prevPhoto()" class="flex-1 py-2.5 rounded-xl border border-textTaupe/20 text-textCharcoal text-xs font-heading font-semibold transition active:scale-95 hover:bg-bgBase disabled:opacity-40 disabled:pointer-events-none">
+          ← Prev
+        </button>
+        <button id="btn-next-photo" onclick="nextPhoto()" class="flex-1 py-2.5 rounded-xl bg-tomGreen text-bgCard text-xs font-heading font-semibold transition active:scale-95 hover:brightness-110">
+          Next →
+        </button>
       </div>
     </section>
 
@@ -326,7 +283,7 @@
     import { 
       getFirestore, 
       doc, 
-      onSnapshot, 
+      getDoc, 
       setDoc 
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -385,82 +342,147 @@
 
 
     let currentUser = localStorage.getItem('yt_role') || null;
-    let awaitingStartChoice = false;
     let testMode = false;
     let sessionId = new URLSearchParams(window.location.search).get('session') || 'shared-session';
     const sessionRef = doc(db, "sessions", sessionId);
 
-    let sessionData = {
-      participants: { yoni: false, tom: false },
-      currentPhotoIndex: 0,
-      photos: {}
-    };
+    // Local, per-client state — not synced to Firestore. Each person moves
+    // through the album at their own pace.
+    let currentPhotoIndex = 0;
 
     let currentPenColor = '#4A6B4E';
     let currentPenSize = 5;
     let isDrawing = false;
     let currentPath = [];
 
-    function initSync() {
-      localStorage.setItem('yt_last_session', sessionId);
+    // --- Draft + Submit data model ---
+    // committedState holds whatever's been loaded from Firestore (last known
+    // shared state, per photo index). draftState holds this user's own new,
+    // unsubmitted marks for the photo currently being viewed (and any other
+    // photo they've touched but not yet submitted). Rendering always shows
+    // committed + draft combined so the user sees the full picture.
+    let committedState = {};   // { [idx]: { comments, strokes, stickers } }
+    let draftState = {};       // { [idx]: { comments, strokes, stickers } }
+    let loadedPhotoIndices = new Set(); // which photos' committed state we've fetched this session
 
-      SAMPLE_PHOTOS.forEach((_, idx) => {
-        sessionData.photos[idx] = { comments: [], strokes: [], stickers: [], readyState: { yoni: false, tom: false } };
-      });
+    function emptyPhotoState() {
+      return { comments: [], strokes: [], stickers: [] };
+    }
 
-      onSnapshot(sessionRef, (docSnap) => {
-        if (docSnap.exists()) {
-          sessionData = docSnap.data();
-        } else {
-          saveState();
-        }
-        renderCurrentView();
-      });
+    function draftStorageKey(idx) {
+      return `yt_draft_${sessionId}_${idx}`;
+    }
 
-      if (currentUser) {
-        sessionData.participants[currentUser] = true;
-        saveState();
+    function loadDraftFromLocalStorage(idx) {
+      try {
+        const raw = localStorage.getItem(draftStorageKey(idx));
+        if (raw) return JSON.parse(raw);
+      } catch (err) {
+        console.error('Could not parse local draft backup:', err);
+      }
+      return emptyPhotoState();
+    }
+
+    function persistDraft(idx) {
+      try {
+        localStorage.setItem(draftStorageKey(idx), JSON.stringify(getDraft(idx)));
+      } catch (err) {
+        console.error('Could not back up draft to localStorage:', err);
       }
     }
 
-    async function saveState() {
-      await setDoc(sessionRef, sessionData, { merge: true });
+    function clearDraftLocalStorage(idx) {
+      localStorage.removeItem(draftStorageKey(idx));
+    }
+
+    function getCommitted(idx) {
+      if (!committedState[idx]) committedState[idx] = emptyPhotoState();
+      return committedState[idx];
+    }
+
+    function getDraft(idx) {
+      if (!draftState[idx]) draftState[idx] = loadDraftFromLocalStorage(idx);
+      return draftState[idx];
+    }
+
+    function isDraftEmpty(idx) {
+      const d = getDraft(idx);
+      return !(d.comments?.length || d.strokes?.length || d.stickers?.length);
+    }
+
+    // What the user actually sees: previously submitted marks from both
+    // people, plus this user's own new unsubmitted marks.
+    function getCombinedState(idx) {
+      const c = getCommitted(idx);
+      const d = getDraft(idx);
+      return {
+        comments: [...(c.comments || []), ...(d.comments || [])],
+        strokes: [...(c.strokes || []), ...(d.strokes || [])],
+        stickers: [...(c.stickers || []), ...(d.stickers || [])]
+      };
+    }
+
+    // One-time (or refresh) pull of the shared, submitted state from Firestore.
+    async function loadCommittedFromFirestore() {
+      const snap = await getDoc(sessionRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        const photos = data.photos || {};
+        Object.keys(photos).forEach(k => {
+          committedState[k] = photos[k] || emptyPhotoState();
+          loadedPhotoIndices.add(Number(k));
+        });
+      }
+    }
+
+    // Pull-on-load: fetch committed state the first time this session visits
+    // a given photo, so the user picks up whatever the other person has
+    // submitted since they last opened the app.
+    async function ensurePhotoLoaded(idx) {
+      if (loadedPhotoIndices.has(idx)) return;
+      await loadCommittedFromFirestore();
+      loadedPhotoIndices.add(idx);
+      if (!committedState[idx]) committedState[idx] = emptyPhotoState();
+    }
+
+    async function initSync() {
+      await loadCommittedFromFirestore();
+      SAMPLE_PHOTOS.forEach((_, idx) => {
+        if (!committedState[idx]) committedState[idx] = emptyPhotoState();
+        loadedPhotoIndices.add(idx);
+      });
+      renderCurrentView();
     }
 
     window.claimIdentity = function(role) {
       currentUser = role;
       localStorage.setItem('yt_role', role);
-      sessionData.participants[role] = true;
-      saveState();
       renderCurrentView();
     };
 
-    window.copySessionLink = function() {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Session link copied! Send this URL to your partner.');
+    window.prevPhoto = async function() {
+      if (currentPhotoIndex <= 0) return;
+      currentPhotoIndex -= 1;
+      await ensurePhotoLoaded(currentPhotoIndex);
+      renderCurrentView();
     };
 
-    window.toggleReady = function(role) {
-      if (currentUser !== role) return;
-      const idx = sessionData.currentPhotoIndex;
-      if (!sessionData.photos[idx].readyState) {
-        sessionData.photos[idx].readyState = { yoni: false, tom: false };
+    window.nextPhoto = async function() {
+      if (currentPhotoIndex >= SAMPLE_PHOTOS.length) return;
+      currentPhotoIndex += 1; // moving past the last photo lands on "complete"
+      if (currentPhotoIndex < SAMPLE_PHOTOS.length) {
+        await ensurePhotoLoaded(currentPhotoIndex);
       }
-      const readyState = sessionData.photos[idx].readyState;
-      readyState[role] = !readyState[role];
-
-      if (readyState.yoni && readyState.tom) {
-        sessionData.currentPhotoIndex += 1;
-      }
-      saveState();
+      renderCurrentView();
     };
 
     window.addComment = function() {
       const text = prompt("Type your note:");
       if (!text) return;
-      const idx = sessionData.currentPhotoIndex;
-      if (!sessionData.photos[idx].comments) sessionData.photos[idx].comments = [];
-      sessionData.photos[idx].comments.push({
+      const idx = currentPhotoIndex;
+      const draft = getDraft(idx);
+      if (!draft.comments) draft.comments = [];
+      draft.comments.push({
         id: 'c_' + Date.now(),
         author: currentUser,
         text: text,
@@ -469,13 +491,15 @@
         scale: 1,
         rotation: (Math.random() * 4 - 2)
       });
-      saveState();
+      persistDraft(idx);
+      renderSessionPhoto();
     };
 
     window.addSticker = function(emoji) {
-      const idx = sessionData.currentPhotoIndex;
-      if (!sessionData.photos[idx].stickers) sessionData.photos[idx].stickers = [];
-      sessionData.photos[idx].stickers.push({ 
+      const idx = currentPhotoIndex;
+      const draft = getDraft(idx);
+      if (!draft.stickers) draft.stickers = [];
+      draft.stickers.push({ 
         id: 's_' + Date.now(), 
         emoji, 
         x: 0.4, 
@@ -483,37 +507,92 @@
         scale: 1, 
         rotation: (Math.random() * 8 - 4)
       });
-      saveState();
+      persistDraft(idx);
+      renderSessionPhoto();
     };
 
     window.deleteSticker = function(id) {
-      const idx = sessionData.currentPhotoIndex;
-      if (sessionData.photos[idx].stickers) {
-        sessionData.photos[idx].stickers = sessionData.photos[idx].stickers.filter(s => s.id !== id);
-        saveState();
+      const idx = currentPhotoIndex;
+      const draft = getDraft(idx);
+      if (draft.stickers) {
+        draft.stickers = draft.stickers.filter(s => s.id !== id);
+        persistDraft(idx);
+        renderSessionPhoto();
       }
     };
 
     window.deleteComment = function(id) {
-      const idx = sessionData.currentPhotoIndex;
-      if (sessionData.photos[idx].comments) {
-        sessionData.photos[idx].comments = sessionData.photos[idx].comments.filter(c => c.id !== id);
-        saveState();
+      const idx = currentPhotoIndex;
+      const draft = getDraft(idx);
+      if (draft.comments) {
+        draft.comments = draft.comments.filter(c => c.id !== id);
+        persistDraft(idx);
+        renderSessionPhoto();
       }
     };
 
     window.undoStroke = function() {
-      const idx = sessionData.currentPhotoIndex;
-      const strokes = sessionData.photos[idx].strokes;
-      
+      const idx = currentPhotoIndex;
+      // Strokes aren't written to the shared copy until Submit, so undo can
+      // only ever touch this user's own not-yet-submitted draft — it can
+      // never remove a stroke that's already been submitted (by either
+      // person, in this session or a prior one).
+      const draft = getDraft(idx);
+      const strokes = draft.strokes;
+
       if (strokes && strokes.length > 0) {
         for (let i = strokes.length - 1; i >= 0; i--) {
           if (strokes[i].author === currentUser) {
             strokes.splice(i, 1);
-            saveState();
+            persistDraft(idx);
+            renderSessionPhoto();
             break;
           }
         }
+      }
+    };
+
+    window.submitPhoto = async function() {
+      const idx = currentPhotoIndex;
+      if (isDraftEmpty(idx)) return;
+
+      const btn = document.getElementById('btn-submit');
+      const originalLabel = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = 'Submitting…';
+
+      try {
+        // Refresh committed state right before merging, in case the other
+        // person submitted since we last loaded this photo.
+        await loadCommittedFromFirestore();
+        if (!committedState[idx]) committedState[idx] = emptyPhotoState();
+
+        const committed = committedState[idx];
+        const draft = getDraft(idx);
+        const merged = {
+          comments: [...(committed.comments || []), ...(draft.comments || [])],
+          strokes: [...(committed.strokes || []), ...(draft.strokes || [])],
+          stickers: [...(committed.stickers || []), ...(draft.stickers || [])]
+        };
+
+        await setDoc(sessionRef, { photos: { [idx]: merged } }, { merge: true });
+
+        committedState[idx] = merged;
+        draftState[idx] = emptyPhotoState();
+        clearDraftLocalStorage(idx);
+
+        btn.innerText = 'Submitted ✓';
+        renderSessionPhoto();
+        setTimeout(() => {
+          if (currentPhotoIndex === idx) {
+            btn.innerText = 'Submit ✅';
+            btn.disabled = isDraftEmpty(idx);
+          }
+        }, 1500);
+      } catch (err) {
+        console.error('Submit failed:', err);
+        btn.innerText = originalLabel;
+        btn.disabled = isDraftEmpty(idx);
       }
     };
 
@@ -547,8 +626,8 @@
       const rect = canvas.getBoundingClientRect();
       currentPath.push({ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height });
       
-      const idx = sessionData.currentPhotoIndex;
-      const savedStrokes = sessionData.photos[idx]?.strokes || [];
+      const idx = currentPhotoIndex;
+      const savedStrokes = getCombinedState(idx).strokes || [];
       const activeStroke = { points: currentPath, color: currentPenColor, size: currentPenSize, author: currentUser };
       
       redrawStrokes([...savedStrokes, activeStroke]);
@@ -558,10 +637,12 @@
       if (!isDrawing) return;
       isDrawing = false;
       if (currentPath.length > 1) {
-        const idx = sessionData.currentPhotoIndex;
-        if (!sessionData.photos[idx].strokes) sessionData.photos[idx].strokes = [];
-        sessionData.photos[idx].strokes.push({ points: [...currentPath], color: currentPenColor, size: currentPenSize, author: currentUser });
-        saveState();
+        const idx = currentPhotoIndex;
+        const draft = getDraft(idx);
+        if (!draft.strokes) draft.strokes = [];
+        draft.strokes.push({ points: [...currentPath], color: currentPenColor, size: currentPenSize, author: currentUser });
+        persistDraft(idx);
+        renderSessionPhoto();
       }
       currentPath = [];
     }
@@ -585,30 +666,26 @@
     }
 
     function renderCurrentView() {
-      if (awaitingStartChoice) return;
-
-      document.getElementById('dot-yoni').style.opacity = sessionData.participants?.yoni ? '1' : '0.2';
-      document.getElementById('dot-tom').style.opacity = sessionData.participants?.tom ? '1' : '0.2';
-
       if (!currentUser) return showView('landing');
-      if (!testMode && (!sessionData.participants?.yoni || !sessionData.participants?.tom)) {
-        showView('waiting');
-        updateWaitingRoomUI();
-        return;
-      }
-      if (sessionData.currentPhotoIndex >= SAMPLE_PHOTOS.length) return showView('complete');
+      if (currentPhotoIndex >= SAMPLE_PHOTOS.length) return showView('complete');
 
       showView('session');
       renderSessionPhoto();
     }
 
     function renderSessionPhoto() {
-      const idx = sessionData.currentPhotoIndex;
+      const idx = currentPhotoIndex;
       const photo = SAMPLE_PHOTOS[idx];
-      const photoState = sessionData.photos[idx] || { comments: [], strokes: [], stickers: [], readyState: { yoni: false, tom: false } };
+      const photoState = getCombinedState(idx);
 
       document.getElementById('photo-counter').innerText = `Photo ${idx + 1} of ${SAMPLE_PHOTOS.length}`;
       document.getElementById('role-badge').innerText = currentUser === 'yoni' ? '🐝 Yoni' : '🌲 Tom';
+
+      const submitBtn = document.getElementById('btn-submit');
+      if (submitBtn.innerText !== 'Submitting…' && submitBtn.innerText !== 'Submitted ✓') {
+        submitBtn.innerText = 'Submit ✅';
+        submitBtn.disabled = isDraftEmpty(idx);
+      }
       
       const activePhoto = document.getElementById('active-photo');
       if (activePhoto.src !== photo.src) {
@@ -637,7 +714,8 @@
       }
       renderStickers(photoState.stickers || []);
       renderComments(photoState.comments || []);
-      updateReadyCheckmarkUI(photoState.readyState || { yoni: false, tom: false });
+
+      document.getElementById('btn-prev-photo').disabled = idx <= 0;
     }
 
     function makeInteractable(el, itemData, onUpdate) {
@@ -760,7 +838,7 @@
         `;
         makeInteractable(el, s, (nData) => { 
           s.x = nData.x; s.y = nData.y; s.scale = nData.scale; s.rotation = nData.rotation; 
-          saveState(); 
+          persistDraft(currentPhotoIndex); 
         });
         layer.appendChild(el);
       });
@@ -797,49 +875,17 @@
         `;
         makeInteractable(el, c, (nData) => { 
           c.x = nData.x; c.y = nData.y; c.scale = nData.scale; c.rotation = nData.rotation; 
-          saveState(); 
+          persistDraft(currentPhotoIndex); 
         });
         layer.appendChild(el);
       });
     }
 
-    function updateReadyCheckmarkUI(readyState) {
-      const btnYoni = document.getElementById('check-yoni');
-      const btnTom = document.getElementById('check-tom');
-      btnYoni.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
-        readyState.yoni ? 'bg-yoniCream border-yoniCream text-textCharcoal cozy-shadow' : 'border-yoniCream/60 text-textTaupe opacity-70'
-      }`;
-      document.getElementById('icon-yoni').innerText = readyState.yoni ? '✅' : '⭕';
-      btnTom.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
-        readyState.tom ? 'bg-tomGreen border-tomGreen text-bgCard cozy-shadow' : 'border-tomGreen/60 text-textTaupe opacity-70'
-      }`;
-      document.getElementById('icon-tom').innerText = readyState.tom ? '✅' : '⭕';
-    }
-
-    function updateWaitingRoomUI() {
-      const yoniCard = document.getElementById('card-status-yoni');
-      const tomCard = document.getElementById('card-status-tom');
-      if (sessionData.participants?.yoni) {
-        yoniCard.className = "p-6 rounded-2xl bg-yoniCream text-textCharcoal font-heading font-bold flex flex-col items-center justify-center gap-2 cozy-shadow border border-yoniCream";
-        yoniCard.innerHTML = `<span class="text-2xl">🐝</span><span class="text-xs">Yoni is Here!</span>`;
-      }
-      if (sessionData.participants?.tom) {
-        tomCard.className = "p-6 rounded-2xl bg-tomGreen text-bgCard font-heading font-bold flex flex-col items-center justify-center gap-2 cozy-shadow border border-tomGreen";
-        tomCard.innerHTML = `<span class="text-2xl">🌲</span><span class="text-xs">Tom is Here!</span>`;
-      }
-    }
-
     function showView(viewName) {
-      ['choice', 'landing', 'waiting', 'session', 'complete', 'past'].forEach(v => {
+      ['landing', 'session', 'complete', 'past'].forEach(v => {
         document.getElementById(`view-${v}`).classList.add('hidden');
       });
       document.getElementById(`view-${viewName}`).classList.remove('hidden');
-      const presence = document.getElementById('presence-indicator');
-      if (viewName === 'session' || viewName === 'waiting') {
-        presence.classList.remove('hidden'); presence.classList.add('flex');
-      } else {
-        presence.classList.add('hidden');
-      }
     }
 
     window.setPenColor = (color) => { 
@@ -851,7 +897,53 @@
     window.toggleDrawer = (name) => {
       document.getElementById('drawer-pen').classList.toggle('hidden', name !== 'pen');
       document.getElementById('drawer-stickers').classList.toggle('hidden', name !== 'stickers');
+      closeEmojiPicker();
     };
+
+    // --- "Any Emoji" picker popover ---
+    function closeEmojiPicker() {
+      const popover = document.getElementById('emoji-picker-popover');
+      if (popover && !popover.classList.contains('hidden')) {
+        popover.classList.add('hidden');
+        document.removeEventListener('click', handleOutsideEmojiPickerClick);
+      }
+    }
+
+    function handleOutsideEmojiPickerClick(e) {
+      const popover = document.getElementById('emoji-picker-popover');
+      const btn = document.getElementById('btn-more-emoji');
+      if (popover && !popover.contains(e.target) && e.target !== btn) {
+        closeEmojiPicker();
+      }
+    }
+
+    window.toggleEmojiPicker = function(event) {
+      if (event) event.stopPropagation();
+      const popover = document.getElementById('emoji-picker-popover');
+      if (!popover) return;
+      const isHidden = popover.classList.contains('hidden');
+      if (isHidden) {
+        popover.classList.remove('hidden');
+        // Defer so the click that opened the popover doesn't immediately close it.
+        setTimeout(() => document.addEventListener('click', handleOutsideEmojiPickerClick), 0);
+      } else {
+        closeEmojiPicker();
+      }
+    };
+
+    // emoji-picker-element fires 'emoji-click' with the chosen emoji's unicode
+    // character. Route it through the same addSticker() used by the curated
+    // row so it goes into draftState exactly like a favorite emoji.
+    document.addEventListener('DOMContentLoaded', () => {
+      const pickerEl = document.getElementById('emoji-picker-el');
+      if (pickerEl) {
+        pickerEl.addEventListener('emoji-click', (event) => {
+          const emoji = event.detail?.unicode;
+          if (emoji) addSticker(emoji);
+          closeEmojiPicker();
+        });
+      }
+    });
 
     window.exportAlbumToPDF = async function() {
       const btn = document.getElementById('btn-pdf');
@@ -895,8 +987,32 @@
 
       startNewPdfPage();
 
+      // Export reflects the latest *submitted* state from both people,
+      // regardless of what's sitting in either person's local draft — so
+      // pull a fresh copy from Firestore rather than trusting memory.
+      // We swap in a temporary export-only view of state (never touching
+      // real drafts/localStorage) and restore it afterwards.
+      let exportCommitted = {};
+      try {
+        const snap = await getDoc(sessionRef);
+        if (snap.exists()) exportCommitted = snap.data().photos || {};
+      } catch (err) {
+        console.error('Could not fetch latest state for PDF export, using last-known state:', err);
+        exportCommitted = committedState;
+      }
+
+      const realCommittedState = committedState;
+      const realDraftState = draftState;
+      const realCurrentPhotoIndex = currentPhotoIndex;
+      committedState = {};
+      draftState = {}; // exported album shows only submitted marks, no local drafts
+      SAMPLE_PHOTOS.forEach((_, i) => {
+        committedState[i] = exportCommitted[i] || emptyPhotoState();
+        draftState[i] = emptyPhotoState();
+      });
+
       for (let i = 0; i < SAMPLE_PHOTOS.length; i++) {
-        sessionData.currentPhotoIndex = i;
+        currentPhotoIndex = i;
         renderSessionPhoto();
         await new Promise(r => setTimeout(r, 400));
 
@@ -926,7 +1042,12 @@
       }
 
       pdf.save(`Yoni_and_Tom_Photo_Album.pdf`);
-      
+
+      // Restore the real, in-memory committed/draft state (untouched by export).
+      committedState = realCommittedState;
+      draftState = realDraftState;
+      currentPhotoIndex = realCurrentPhotoIndex;
+
       showView('complete');
       btn.innerText = '📄 Save PDF Keepsake';
       btn.disabled = false;
@@ -951,18 +1072,6 @@
       window.location.search = `?session=${sessionId}`;
     };
 
-    window.continueLastSession = function() {
-      awaitingStartChoice = false;
-      renderCurrentView();
-    };
-
-    window.startFreshSession = function() {
-      localStorage.removeItem('yt_role');
-      currentUser = null;
-      sessionId = 'session_' + Date.now();
-      window.location.search = `?session=${sessionId}`;
-    };
-
     window.toggleTestMode = function() {
       testMode = !testMode;
       const modeBtn = document.getElementById('btn-test-mode');
@@ -979,19 +1088,7 @@
 
     (async function boot() {
       await loadPhotosFromGitHub();
-
-      // Only offer the choice when someone opens the bare link (no ?session=...
-      // in the URL) and we can see there's a saved role + session on this device.
-      // A link with ?session=... is treated as an explicit shared invite/resume
-      // link and skips straight past this screen.
-      const urlHasSession = new URLSearchParams(window.location.search).has('session');
-      const lastSession = localStorage.getItem('yt_last_session');
-      if (!urlHasSession && lastSession && currentUser) {
-        awaitingStartChoice = true;
-        showView('choice');
-      }
-
-      initSync();
+      await initSync();
     })();
   </script>
 </body>
