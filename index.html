@@ -233,6 +233,10 @@
           Next →
         </button>
       </div>
+
+      <button onclick="exportAlbumUpToCurrent()" class="pdf-trigger-btn w-full max-w-md py-2.5 rounded-xl bg-bgCard border border-textTaupe/15 text-textTaupe text-[11px] font-heading font-semibold transition active:scale-95 hover:bg-bgBase hover:text-textCharcoal disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5">
+        <span>📄</span> Save PDF up to here
+      </button>
     </section>
 
     <!-- 4. SESSION COMPLETE SCREEN -->
@@ -244,7 +248,7 @@
       </div>
 
       <div class="space-y-2.5 max-w-xs mx-auto pt-2">
-        <button onclick="exportAlbumToPDF()" id="btn-pdf" class="w-full py-3.5 rounded-xl bg-accentYellow text-textCharcoal font-heading font-bold text-sm cozy-shadow hover:brightness-105 transition flex items-center justify-center gap-2 border border-accentYellow/30 active:scale-95">
+        <button onclick="exportAlbumToPDF()" id="btn-pdf" class="pdf-trigger-btn w-full py-3.5 rounded-xl bg-accentYellow text-textCharcoal font-heading font-bold text-sm cozy-shadow hover:brightness-105 transition flex items-center justify-center gap-2 border border-accentYellow/30 active:scale-95 disabled:opacity-50 disabled:pointer-events-none">
           <span>📄</span> Save PDF Keepsake
         </button>
         <button onclick="showPastSessions()" class="w-full py-3 rounded-xl bg-bgCard border border-textTaupe/20 text-textCharcoal font-heading font-semibold text-xs hover:bg-bgBase transition cozy-shadow active:scale-95">
@@ -277,6 +281,17 @@
       </button>
     </div>
   </footer>
+
+  <!-- PDF Export Loading Overlay -->
+  <div id="pdf-loading-overlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-textCharcoal/40 backdrop-blur-sm">
+    <div class="bg-bgCard rounded-2xl px-8 py-7 cozy-card-shadow border border-textTaupe/10 flex flex-col items-center gap-4 max-w-xs mx-4 text-center">
+      <div class="w-10 h-10 border-4 border-tomGreenLight border-t-tomGreen rounded-full animate-spin"></div>
+      <div>
+        <p class="font-heading font-bold text-sm text-textCharcoal">Creating your PDF…</p>
+        <p id="pdf-loading-subtext" class="text-xs text-textTaupe mt-1 font-normal">Just a moment while we gather the photos ✨</p>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -815,15 +830,18 @@
     function renderStickers(stickers) {
       const layer = document.getElementById('stickers-layer');
       layer.innerHTML = '';
-      const rect = layer.getBoundingClientRect();
       stickers.forEach((s) => {
         s.scale = s.scale || 1;
         s.rotation = s.rotation || 0;
 
         const el = document.createElement('div');
         el.className = 'absolute pointer-events-auto cursor-grab group w-max';
-        el.style.left = (s.x * rect.width) + 'px';
-        el.style.top = (s.y * rect.height) + 'px';
+        // Percentage positioning (not a fixed px snapshot) so the sticker
+        // stays put if the container's size/aspect ratio changes later —
+        // e.g. right after switching to a photo with a different aspect
+        // ratio, before it has finished resizing.
+        el.style.left = (s.x * 100) + '%';
+        el.style.top = (s.y * 100) + '%';
         el.style.transform = `scale(${s.scale}) rotate(${s.rotation}deg)`;
         el.style.transformOrigin = "center center";
 
@@ -847,7 +865,6 @@
     function renderComments(comments) {
       const layer = document.getElementById('comments-layer');
       layer.innerHTML = '';
-      const rect = layer.getBoundingClientRect();
       comments.forEach((c) => {
         c.scale = c.scale || 1;
         c.rotation = c.rotation || 0;
@@ -855,8 +872,9 @@
         const el = document.createElement('div');
         const isYoni = c.author === 'yoni';
         el.className = 'absolute pointer-events-auto cursor-grab group w-max';
-        el.style.left = (c.x * rect.width) + 'px';
-        el.style.top = (c.y * rect.height) + 'px';
+        // Percentage positioning, same reasoning as renderStickers above.
+        el.style.left = (c.x * 100) + '%';
+        el.style.top = (c.y * 100) + '%';
         el.style.transform = `scale(${c.scale}) rotate(${c.rotation}deg)`;
         el.style.transformOrigin = "center center";
 
@@ -879,6 +897,12 @@
         });
         layer.appendChild(el);
       });
+    }
+
+    function setPdfLoading(isLoading, subtext) {
+      document.getElementById('pdf-loading-overlay').classList.toggle('hidden', !isLoading);
+      document.getElementById('pdf-loading-subtext').innerText = subtext || 'Just a moment while we gather the photos ✨';
+      document.querySelectorAll('.pdf-trigger-btn').forEach(b => b.disabled = isLoading);
     }
 
     function showView(viewName) {
@@ -945,10 +969,18 @@
       }
     });
 
-    window.exportAlbumToPDF = async function() {
-      const btn = document.getElementById('btn-pdf');
-      btn.innerText = 'Generating PDF... ⏳';
-      btn.disabled = true;
+    window.exportAlbumUpToCurrent = function() {
+      exportAlbumToPDF(currentPhotoIndex + 1);
+    };
+
+    window.exportAlbumToPDF = async function(photoLimit) {
+      // photoLimit lets a caller export only "up to the current photo" instead
+      // of the whole album (e.g. the in-session "Save PDF up to here" button).
+      const limit = (typeof photoLimit === 'number' && photoLimit > 0)
+        ? Math.min(photoLimit, SAMPLE_PHOTOS.length)
+        : SAMPLE_PHOTOS.length;
+
+      setPdfLoading(true);
 
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF('p', 'mm', 'a4');
@@ -1011,8 +1043,9 @@
         draftState[i] = emptyPhotoState();
       });
 
-      for (let i = 0; i < SAMPLE_PHOTOS.length; i++) {
+      for (let i = 0; i < limit; i++) {
         currentPhotoIndex = i;
+        setPdfLoading(true, `Adding photo ${i + 1} of ${limit}…`);
         renderSessionPhoto();
         await new Promise(r => setTimeout(r, 400));
 
@@ -1041,16 +1074,18 @@
         element.classList.remove('hide-handles');
       }
 
-      pdf.save(`Yoni_and_Tom_Photo_Album.pdf`);
+      const filenameSuffix = limit < SAMPLE_PHOTOS.length ? `_Photos_1-${limit}` : '';
+      pdf.save(`Yoni_and_Tom_Photo_Album${filenameSuffix}.pdf`);
 
       // Restore the real, in-memory committed/draft state (untouched by export).
       committedState = realCommittedState;
       draftState = realDraftState;
       currentPhotoIndex = realCurrentPhotoIndex;
 
-      showView('complete');
-      btn.innerText = '📄 Save PDF Keepsake';
-      btn.disabled = false;
+      // Return to whichever screen the user was actually on (session or
+      // complete) rather than always jumping to the complete screen.
+      renderCurrentView();
+      setPdfLoading(false);
     };
 
     window.showPastSessions = function() {
